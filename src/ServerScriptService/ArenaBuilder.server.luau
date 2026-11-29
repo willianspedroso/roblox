@@ -122,6 +122,15 @@ spawnLoc.Material = Enum.Material.Neon
 spawnLoc.Duration = 0
 spawnLoc.Parent = arena
 
+-- Parede azul de tijolos perto do spawn
+makePart({
+	Name = "ParedeAzulDeTijolos",
+	Size = Vector3.new(28, 16, 4),
+	Position = Vector3.new(-30, 8, 85),
+	Color = Color3.fromRGB(35, 115, 235),
+	Material = Enum.Material.Brick,
+})
+
 -- Pads de Transformação em fileira na frente do Spawn
 local count = #Characters.Order
 local spacing = 14

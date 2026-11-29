@@ -96,6 +96,116 @@ local function addWings(folder: Folder, torso: BasePart, s: number, color: Color
 	end
 end
 
+local function addSuitTie(folder: Folder, torso: BasePart, s: number, tieColor: Color3)
+	-- Colarinho branco da camisa
+	createWeldPart(folder, torso, {
+		Name = "SuitCollar",
+		Size = Vector3.new(0.85, 0.22, 0.55) * s,
+		Offset = CFrame.new(0, 0.72 * s, -0.32 * s),
+		Color = Color3.fromRGB(240, 242, 248),
+		Material = Enum.Material.Fabric,
+	})
+	-- Nó da gravata
+	createWeldPart(folder, torso, {
+		Name = "TieKnot",
+		Size = Vector3.new(0.24, 0.22, 0.18) * s,
+		Offset = CFrame.new(0, 0.58 * s, -0.56 * s),
+		Color = tieColor,
+		Material = Enum.Material.Fabric,
+	})
+	-- Corpo da gravata
+	createWeldPart(folder, torso, {
+		Name = "TieBlade",
+		Size = Vector3.new(0.26, 0.95, 0.12) * s,
+		Offset = CFrame.new(0, 0.05 * s, -0.56 * s) * CFrame.Angles(math.rad(-2), 0, 0),
+		Color = tieColor,
+		Material = Enum.Material.Fabric,
+	})
+	-- Ponta da gravata
+	createWeldPart(folder, torso, {
+		Name = "TieTip",
+		Size = Vector3.new(0.18, 0.18, 0.12) * s,
+		Offset = CFrame.new(0, -0.45 * s, -0.55 * s) * CFrame.Angles(0, 0, math.rad(45)),
+		Color = tieColor,
+		Material = Enum.Material.Fabric,
+	})
+end
+
+local function addArticulatedHand(folder: Folder, handPart: BasePart, s: number, side: number, suitColor: Color3, accentColor: Color3, isR15: boolean)
+	if isR15 then
+		handPart.Transparency = 1
+	end
+
+	local handOffsetY = if isR15 then 0 else -0.85 * s
+	local gloveColor = Color3.new(
+		math.clamp(suitColor.R * 0.75 + 0.08, 0, 1),
+		math.clamp(suitColor.G * 0.75 + 0.08, 0, 1),
+		math.clamp(suitColor.B * 0.75 + 0.1, 0, 1)
+	)
+
+	-- Punho / bracelete com detalhe brilhante
+	createWeldPart(folder, handPart, {
+		Name = "WristCuff",
+		Size = Vector3.new(0.56, 0.18, 0.56) * s,
+		Offset = CFrame.new(0, handOffsetY + 0.22 * s, 0),
+		Color = accentColor,
+		Material = Enum.Material.Metal,
+	})
+
+	-- Palma da mão esculpida
+	createWeldPart(folder, handPart, {
+		Name = "HandPalm",
+		Size = Vector3.new(0.46, 0.48, 0.58) * s,
+		Offset = CFrame.new(0, handOffsetY - 0.05 * s, 0),
+		Color = gloveColor,
+		Material = Enum.Material.SmoothPlastic,
+	})
+
+	-- 4 dedos articulados (indicador, médio, anelar, mínimo)
+	local fingerConfigs = {
+		{ z = -0.21, len = 0.34, curl = -12 },
+		{ z = -0.07, len = 0.38, curl = -15 },
+		{ z = 0.07, len = 0.35, curl = -18 },
+		{ z = 0.21, len = 0.28, curl = -22 },
+	}
+	for i, f in ipairs(fingerConfigs) do
+		local baseOffset = CFrame.new(-side * 0.02 * s, handOffsetY - 0.36 * s, f.z * s)
+			* CFrame.Angles(0, 0, math.rad(side * f.curl))
+		createWeldPart(folder, handPart, {
+			Name = "FingerBase_" .. i,
+			Size = Vector3.new(0.11, f.len * 0.6, 0.11) * s,
+			Offset = baseOffset,
+			Color = gloveColor,
+			Material = Enum.Material.SmoothPlastic,
+		})
+		createWeldPart(folder, handPart, {
+			Name = "FingerTip_" .. i,
+			Size = Vector3.new(0.095, f.len * 0.52, 0.095) * s,
+			Offset = baseOffset * CFrame.new(0, -f.len * 0.45 * s, 0) * CFrame.Angles(0, 0, math.rad(side * (f.curl * 1.1))),
+			Color = gloveColor,
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
+
+	-- Polegar articulado na lateral interna
+	local thumbBase = CFrame.new(-side * 0.18 * s, handOffsetY - 0.12 * s, -0.30 * s)
+		* CFrame.Angles(math.rad(-25), 0, math.rad(-side * 35))
+	createWeldPart(folder, handPart, {
+		Name = "ThumbBase",
+		Size = Vector3.new(0.12, 0.24, 0.12) * s,
+		Offset = thumbBase,
+		Color = gloveColor,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	createWeldPart(folder, handPart, {
+		Name = "ThumbTip",
+		Size = Vector3.new(0.10, 0.18, 0.10) * s,
+		Offset = thumbBase * CFrame.new(0, -0.17 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 20)),
+		Color = gloveColor,
+		Material = Enum.Material.SmoothPlastic,
+	})
+end
+
 local function buildMorphVisuals(character: Model, config: Characters.CharacterConfig)
 	local oldFolder = character:FindFirstChild("MorphParts")
 	if oldFolder then
@@ -104,7 +214,10 @@ local function buildMorphVisuals(character: Model, config: Characters.CharacterC
 
 	local head = character:FindFirstChild("Head") :: BasePart?
 	local torso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart?
-	local rightArm = (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")) :: BasePart?
+	local rightHandR15 = character:FindFirstChild("RightHand") :: BasePart?
+	local leftHandR15 = character:FindFirstChild("LeftHand") :: BasePart?
+	local rightArm = (rightHandR15 or character:FindFirstChild("Right Arm")) :: BasePart?
+	local leftArm = (leftHandR15 or character:FindFirstChild("Left Arm")) :: BasePart?
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not head or not root then
 		return
@@ -125,6 +238,7 @@ local function buildMorphVisuals(character: Model, config: Characters.CharacterC
 				handle.Transparency = if hideHead then 1 else 0
 			end
 		elseif item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" and item ~= head then
+			item.Transparency = 0
 			item.Color = config.SuitColor
 		end
 	end
@@ -134,6 +248,18 @@ local function buildMorphVisuals(character: Model, config: Characters.CharacterC
 	folder.Parent = character
 
 	local s = config.Scale
+
+	if config.HeadType ~= "Skibidi" then
+		if torso then
+			addSuitTie(folder, torso, s, config.AccentColor)
+		end
+		if rightArm then
+			addArticulatedHand(folder, rightArm, s, 1, config.SuitColor, config.AccentColor, rightHandR15 ~= nil)
+		end
+		if leftArm then
+			addArticulatedHand(folder, leftArm, s, -1, config.SuitColor, config.AccentColor, leftHandR15 ~= nil)
+		end
+	end
 
 	if config.HeadType == "Camera" or config.HeadType == "TitanCamera" then
 		createWeldPart(folder, head, {
